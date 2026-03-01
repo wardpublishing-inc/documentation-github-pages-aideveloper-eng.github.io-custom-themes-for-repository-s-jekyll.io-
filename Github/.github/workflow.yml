@@ -1,0 +1,63 @@
+name: Example Workflow for Environment Files
+
+on: push
+
+jobs:
+  set_and_use_env_vars:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set environment variable
+        run: echo "MY_ENV_VAR=myValue" >> $GITHUB_ENV
+
+      - name: Run Python Azure AI Inference
+        run: |
+          python - <<'EOF'
+          import os
+          from azure.ai.inference import ChatCompletionsClient
+          from azure.ai.inference.models import SystemMessage, UserMessage
+          from azure.core.credentials import AzureKeyCredential
+
+          endpoint = "https://models.github.ai/inference"
+          model = "openai/gpt-4.1"
+          token = os.environ["GITHUB_TOKEN"]
+
+          client = ChatCompletionsClient(
+              endpoint=endpoint,
+              credential=AzureKeyCredential(token),
+          )
+
+          response = client.complete(
+              messages=[
+                  SystemMessage("You are a helpful assistant."),
+                  UserMessage("What is the capital of France?"),
+              ],
+              temperature=1.0,
+              top_p=1.0,
+              model=model
+          )
+
+          print(response.choices[0].message.content)
+          EOF
+
+      - name: Use environment variable
+        run: echo "The value of MY_ENV_VAR is $MY_ENV_VAR"
+
+      - name: Store build timestamp
+        run: echo "BUILD_TIME=$(date +'%T')" >> $GITHUB_ENV
+
+      - name: Deploy using stored timestamp
+        run: echo "Deploying at $BUILD_TIME"
+
+  legacy-powershell-example:
+    runs-on: windows-latest
+    steps:
+      - shell: powershell
+        run: |
+          "mypath" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+  powershell-core-example:
+    runs-on: windows-latest
+    steps:
+      - shell: pwsh
+        run: |
+          "mypath" >> $env:GITHUB_PATH
